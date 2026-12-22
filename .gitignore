@@ -1,0 +1,4 @@
+test/spec.local.json
+test/e2e/shots/
+site_download/
+.DS_Store

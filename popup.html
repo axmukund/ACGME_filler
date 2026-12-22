@@ -1,0 +1,34 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div id="message" role="status">Reading case form…</div>
+  <main hidden>
+    <input id="nl" type="text" autocomplete="off" spellcheck="false"
+      placeholder="Type the case: 7/22 ASA 3 GA art line, glidescope, markley, parnassus">
+    <div id="sum" aria-live="polite"></div>
+    <div id="unm" hidden></div>
+    <div class="bar">
+      <button id="fill" title="Enter, or Ctrl/Cmd+Enter from anywhere">Fill form <kbd>⏎</kbd></button>
+      <span id="status" role="status"></span>
+      <button id="reset" class="link" type="button" title="Clear the text and go back to the form's own values">Reset</button>
+    </div>
+    <details id="edit">
+      <summary>Edit details</summary>
+      <div id="top" class="grid"></div>
+      <div id="radios"></div>
+      <div id="procs">
+        <input id="search" type="search" placeholder="Search procedures (all areas)" aria-label="Search procedures">
+        <div id="tabs" role="tablist"></div>
+        <div id="chips"></div>
+      </div>
+      <input id="comments" type="text" placeholder="Comments" hidden>
+    </details>
+  </main>
+  <script src="parser.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

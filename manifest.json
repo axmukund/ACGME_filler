@@ -1,0 +1,1 @@
+{"manifest_version":3,"name":"Case Log Quick Fill","version":"1.0.0","description":"Choose case details and fill the ACGME case entry form for review.","permissions":["activeTab","scripting"],"action":{"default_popup":"popup.html"}}
