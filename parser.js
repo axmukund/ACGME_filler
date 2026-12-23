@@ -364,10 +364,13 @@
     const idx = indexSpec(spec);
 
     const rawText = String(input ?? '').slice(0, MAX_INPUT);
+    const bracketId = rawText.match(/^\s*\[([^\]]+)\]\s*/);
     const idRe = /\b(?:id|case)\s*[:#]\s*([\w.-]+)/i;
     const idRaw = rawText.match(idRe);
-    if (idRaw) out.caseId = idRaw[1];
-    let text = ' ' + clean(idRaw ? rawText.replace(idRe, ' ') : rawText)
+    if (bracketId) out.caseId = bracketId[1].trim();
+    else if (idRaw) out.caseId = idRaw[1];
+    const withoutId = bracketId ? rawText.replace(bracketId[0], ' ') : idRaw ? rawText.replace(idRe, ' ') : rawText;
+    let text = ' ' + clean(withoutId)
       .replace(/w\/o/g, ' without ').replace(/w\//g, ' with ').replace(/&/g, ' and ')
       .replace(/\by\.\s?o\.?/g, 'yo').replace(/(\d)\s*-\s*(year|yr|month|mo|week|wk|day)s?\s*-?\s*old/g, '$1 $2')
       .replace(/[\u2010-\u2015\u2212]/g, '-').replace(/\s+/g, ' ') + ' ';
