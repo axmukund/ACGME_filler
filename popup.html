@@ -7,6 +7,7 @@
 <body>
   <div id="message" role="status">Reading case form…</div>
   <main hidden>
+    <div class="macrobar"><select id="macros" aria-label="Saved macros"><option value="">Saved macros…</option></select><button id="save-macro" type="button">Save current as macro</button><button id="delete-macro" class="link" type="button">Delete</button></div>
     <input id="nl" type="text" autocomplete="off" spellcheck="false"
       placeholder="One liner, e.g. 7/22/26 ASA3 GA art line, glidescope, dudley, parnassus">
     <div id="sum" aria-live="polite"></div>
@@ -15,6 +16,7 @@
       <button id="fill" title="Enter, or Ctrl/Cmd+Enter from anywhere">Fill form <kbd>⏎</kbd></button>
       <span id="status" role="status"></span>
       <button id="reset" class="link" type="button" title="Clear the text and go back to the form's own values">Reset</button>
+      <button id="reset-page" class="link" type="button" title="Clear values on the ACGME page">Reset page</button>
     </div>
     <details id="edit">
       <summary>Edit details</summary>

@@ -10,6 +10,8 @@ let dateEl = null, caseEl = null, commentsEl = null;
 const SINGLE_CHOICE = /^(?:ASA Physical Status|Procedure category)/i;   // one chip at a time
 const dirty = new Set();          // controls the user changed by hand: typing never overwrites them
 const baseline = new Map();       // control -> value the ADS form had when the popup opened
+const DRAFT_KEY = 'acgme-case-freetext-draft';
+const MACROS_KEY = 'acgme-case-macros';
 
 // Runs in the page: read current form state.
 function readForm() {
@@ -80,6 +82,25 @@ function applyForm(values, checks, radios) {
     if (el.checked !== c.checked) failed.push(c.id);
   }
   return { failed };
+}
+
+function resetPageForm() {
+  const form = document.querySelector('form[action*="CaseEntry/Insert"]');
+  if (!form) return false;
+  const $ = window.jQuery;
+  for (const el of form.querySelectorAll('input[type=text], input[type=number], textarea')) {
+    if (el.type === 'hidden' || el.disabled) continue;
+    el.value = '';
+    el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  for (const el of form.querySelectorAll('select')) {
+    if (el.disabled) continue;
+    el.selectedIndex = 0;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    if ($ && $(el).data('select2')) $(el).trigger('change.select2');
+  }
+  for (const el of form.querySelectorAll('input[type=checkbox], input[type=radio]')) if (el.checked) el.click();
+  return true;
 }
 
 function h(tag, props = {}, ...kids) {
@@ -279,10 +300,34 @@ function setStatus(msg, cls = '') { const s = $('#status'); s.textContent = msg;
 function reset() {
   dirty.clear();
   nl.value = '';
+  localStorage.removeItem(DRAFT_KEY);
   $('#search').value = '';
   parseText();
   setStatus('');
   nl.focus();
+}
+
+function readMacros() { try { return JSON.parse(localStorage.getItem(MACROS_KEY) || '{}'); } catch { return {}; } }
+function renderMacros(selected = '') {
+  const list = $('#macros'), macros = readMacros();
+  list.replaceChildren(h('option', { value: '', textContent: 'Saved macros…' }));
+  for (const name of Object.keys(macros).sort((a, b) => a.localeCompare(b))) list.append(h('option', { value: name, textContent: name }));
+  list.value = selected;
+  $('#delete-macro').disabled = !selected;
+}
+function captureMacro() {
+  return { fields: [...document.querySelectorAll('[data-field]')].map(e => [e.dataset.field, e.value]),
+    checks: procs.map(b => [b.dataset.id, pressed(b)]), radios: segs.map(e => [e.dataset.radio, e.dataset.value || '']), text: nl.value };
+}
+function applyMacro(m) {
+  if (!m) return;
+  dirty.clear();
+  // A loaded macro is the new preview baseline; subsequent freetext edits may change it.
+  for (const [id, value] of m.fields || []) { const el = [...document.querySelectorAll('[data-field]')].find(e => e.dataset.field === id); if (el) { el.value = value; baseline.set(el, value); } }
+  for (const [id, on] of m.checks || []) { const b = procs.find(x => x.dataset.id === id); if (b) { b.setAttribute('aria-pressed', on); baseline.set(b, on); } }
+  for (const [name, value] of m.radios || []) { const e = segs.find(x => x.dataset.radio === name); if (e) { setSeg(e, value); baseline.set(e, value); } }
+  nl.value = m.text || ''; localStorage.setItem(DRAFT_KEY, nl.value);
+  refreshProcedures(); renderSummary(); setStatus('Macro loaded.');
 }
 
 // ---- init -----------------------------------------------------------------
@@ -296,6 +341,11 @@ async function init() {
 
     const top = $('#top');
     top.append(...[textInput('Case ID', model.caseId, 'caseid'), textInput('Date (MM/DD/YYYY)', model.date, 'date'), ...model.selects.map(select)].filter(Boolean));
+    const year = selects.find(s => /^(?:procedure\s*)?year$/i.test(s._label) || /procedureyear/i.test(s.id));
+    if (year) {
+      const candidates = [...year.options].filter(o => /^\d{1,4}$/.test(o.textContent.trim()));
+      if (candidates.length) { const highest = candidates.reduce((a, b) => +a.textContent > +b.textContent ? a : b); year.value = highest.value; baseline.set(year, highest.value); }
+    }
     $('#radios').append(...model.radios.map(segmented));
     renderProcedures(model.groups);
     if (model.comments) {
@@ -304,11 +354,14 @@ async function init() {
       commentsEl.dataset.field = model.comments.id;
       commentsEl.hidden = false;
     }
+    renderMacros();
     spec = {
       selects: selects.map(s => ({ key: s, options: [...s.options].map(o => ({ value: o.value, label: o.textContent })) })),
       radios: segs.map(s => ({ key: s, options: [...s.children].map(b => ({ value: b.dataset.id, label: b.textContent })) })),
       procs: procs.map(b => ({ key: b, label: b.textContent, area: b.dataset.area })),
     };
+    nl.value = localStorage.getItem(DRAFT_KEY) || '';
+    if (nl.value) parseText();
     message.textContent = '';
     main.hidden = false;
     renderSummary();
@@ -337,9 +390,19 @@ async function fill() {
   }
 }
 
-nl.addEventListener('input', parseText);
+nl.addEventListener('input', () => { localStorage.setItem(DRAFT_KEY, nl.value); parseText(); });
 nl.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey) { e.preventDefault(); fill(); } });
 $('#fill').addEventListener('click', fill);
 $('#reset').addEventListener('click', reset);
+$('#reset-page').addEventListener('click', async () => {
+  try { const [{ result }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: resetPageForm, world: 'MAIN' }); setStatus(result ? 'Page form reset.' : 'The form is no longer available.', result ? 'ok' : 'err'); }
+  catch (e) { setStatus('Could not reset the page form: ' + e.message, 'err'); }
+});
+$('#save-macro').addEventListener('click', () => {
+  const name = prompt('Name this macro:'); if (!name?.trim()) return;
+  const macros = readMacros(); macros[name.trim()] = captureMacro(); localStorage.setItem(MACROS_KEY, JSON.stringify(macros)); renderMacros(name.trim()); setStatus(`Saved macro “${name.trim()}”.`, 'ok');
+});
+$('#macros').addEventListener('change', e => { if (e.target.value) applyMacro(readMacros()[e.target.value]); });
+$('#delete-macro').addEventListener('click', () => { const name = $('#macros').value; if (!name) return; const macros = readMacros(); delete macros[name]; localStorage.setItem(MACROS_KEY, JSON.stringify(macros)); renderMacros(); setStatus(`Deleted macro “${name}”.`); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) fill(); });
 init();

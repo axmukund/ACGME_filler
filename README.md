@@ -13,7 +13,7 @@ A Chrome extension for preparing one anesthesia case in ACGME ADS. It reads the 
 
 Pills: highlighted = new from your text; muted = already on the ADS form; struck through = will be cleared by Fill (click to keep it); dashed `+ Site` / `+ ASA` = a required field still empty (click to jump to it). Click a chip pill to remove it. **Reset** clears the text and goes back to the form's own values. **Edit details** opens the dropdowns, case-type buttons and procedure chips for manual changes; anything you change by hand is never overwritten by later typing.
 
-Case ID and comments must follow the instructions on the ADS form. Case data stays in the popup and active page; the extension has no storage or network features.
+Case ID and comments must follow the instructions on the ADS form. Case data stays in the popup and active page; the extension makes no network requests. A freetext draft and named macros are saved in the extension's local browser storage. Macros capture the current selections for reuse; loading one previews its values and still requires **Fill form** to apply them to ADS.
 
 ## Typing a case
 
@@ -26,6 +26,10 @@ All three suites build their option lists from a saved Add Cases page (default `
 - `node test/run.js`: regression suite. The tired-resident cases in `test/cases.js` plus one generated case per attending; fails if any option is never exercised.
 - `node test/stress.js`: parser stress suite (`SEED=n N=n` to vary): hand-written scenarios, thousands of randomly generated messages, typos, a clinical-word vocabulary that must select nothing, robustness and speed.
 - `node test/e2e/run.js`: real-Chrome test of the popup against the saved ADS page in `site_download/` (git-ignored; it contains account data). It uses Chrome for Testing from `~/.cache/puppeteer` (or `CHROME=/path`), a dependency-free DevTools client, and a local server standing in for apps.acgme.org, so it needs localhost sockets and sends nothing to the network. It checks the filled ADS form and its select2 display, live preview, keyboard flow, manual overrides, pre-filled forms, error handling, layout size, and that the case form is never submitted. Screenshots go to `test/e2e/shots/`.
+
+## Release preparation
+
+The unpacked extension is the repository root. For a Chrome Web Store upload, create a ZIP containing only `manifest.json`, `popup.html`, `popup.css`, `popup.js`, and `parser.js`; do not include tests, saved ADS pages, or account-specific test data. In Chrome, load the root folder through `chrome://extensions` with Developer mode enabled. Before upload, update `version` in `manifest.json` for each release and verify the extension against an ADS page. The extension currently has no icon assets or Chrome Web Store listing artwork; provide those as part of store listing setup if desired.
 
 ## Maintenance
 

@@ -115,6 +115,10 @@ const view = st => ({ d: st.d, id: st.id, s: st.s, att: st.att, a: st.a, r: st.r
       await s.pop.click('#fill');
       await new Promise(r => setTimeout(r, 300));
       eq('Fill button is idempotent', view(await s.state()), first);
+      eq('Fill keeps the entered text available for reuse or editing', await s.pop.eval('document.querySelector("#nl").value'), 'asa 3 ga lma');
+      await s.pop.eval(`(() => { const m = JSON.parse(localStorage.getItem('acgme-case-macros') || '{}'); m['e2e macro'] = { fields: [], checks: [], radios: [], text: 'asa 3 ga lma' }; localStorage.setItem('acgme-case-macros', JSON.stringify(m)); document.querySelector('#macros').append(new Option('e2e macro', 'e2e macro')); document.querySelector('#macros').value = 'e2e macro'; document.querySelector('#macros').dispatchEvent(new Event('change')); })()`);
+      await s.pop.eval(`document.querySelector('#nl').value = 'asa 2 mac'; document.querySelector('#nl').dispatchEvent(new Event('input', { bubbles: true }))`);
+      check('freetext can revise a loaded macro', (await pills(s.pop)).some(p => p.endsWith(':ASA 2')));
       eq('chips filled', first.p, sorted(['ASA 3', G, SGA]));
       // Ctrl+Enter from outside the text box.
       await s.pop.eval('document.querySelector("#edit").open = true; document.querySelector("#search").focus()');

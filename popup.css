@@ -6,6 +6,7 @@ main{padding:8px 10px 8px;display:flex;flex-direction:column;gap:6px}
 input[type=text],input[type=search],select{width:100%;min-width:0;padding:4px 6px;border:1px solid #64748b;border-radius:4px;background:#f8fafc;color:#172235;font:12px system-ui}
 select{padding:3px 2px}
 #nl{padding:8px 10px;font-size:14px;border:2px solid #5bace7;border-radius:6px}
+.macrobar{display:flex;gap:5px;align-items:center}.macrobar select{flex:1}.macrobar button{padding:4px 8px;border:1px solid #50627b;border-radius:4px;background:#22344f;color:#e8edf6;font:11px system-ui;cursor:pointer}.macrobar .link{border:0;background:none;color:#8fb4d9;text-decoration:underline}
 #nl:focus{outline:none;border-color:#9bd0f5}
 
 /* summary of what will be filled */
