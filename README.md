@@ -1,6 +1,6 @@
 # Case Log Quick Fill
 
-A Chrome extension for preparing one anesthesia case in ACGME ADS. It reads the current Add Cases form, lets you choose values in a compact popup, and fills the form for review. You submit the case yourself.
+A Chrome extension for preparing case logs in ACGME ADS. It reads the current Add Cases form, lets you choose values in a compact popup, and fills the form for review. You submit the case yourself.
 
 ## Install and use
 
@@ -18,6 +18,8 @@ Case ID and comments must follow the instructions on the ADS form. Case data sta
 ## Typing a case
 
 Examples: `09/11/2026 ASA 2 r tka mac spinal markley` or `ASA 3 GA art line with US, central line, glidescope, neuromonitoring shimabukuro 07/22/2026`. Parsing is local (`parser.js`, no AI or network, about 0.05 ms per case). It reads dates (`7/22`, `2026-07-22`, `July 22`, `yesterday`; impossible dates are ignored), ages (`45yo`, `8mo`, `70f`; gestational weeks are not an age), ASA (`asa3`, `IV`, `3E`, `stat`), sites, attendings (surname, or first + last when shared; a surname that is also an everyday word, like Long or Bell, needs `Dr` or a first name), and shorthand. It adds clinically implied options (LMA/ETT/glidescope imply general; a nerve-block site implies a single-shot block). It respects negation (`no art line`, `without block`), ignores look-alikes (`lumbar fusion`, `femoral hernia`, `spinal cord stimulator`), tolerates typos, and picks nothing when two options tie (for example two attendings named). Add shorthand to `ALIASES` in `parser.js`; order matters, so put specific rules before general ones.
+
+Of note, it is possible to manually specify a case ID by placing it in brackets before the rest of the freetext, e.g. `[tka spinal] 09/11/2026 ASA2 R TKA mac spinal markley`. 
 
 ### Tests
 
